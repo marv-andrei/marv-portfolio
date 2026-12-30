@@ -1,0 +1,110 @@
+---
+import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource-variable/manrope';
+import '../styles/cro-pulse.css';
+const title = 'CRO Pulse | Shopify conversion tracking by Marv Pacinabao';
+const description = 'See where Shopify shoppers drop off. Compare cart, checkout and purchase rates by device across two complete weeks, with no CSV uploads.';
+const canonical = new URL('/cro-pulse/', Astro.site);
+const email = 'pacinabaomarv@gmail.com';
+const invite = 'mailto:'+email+'?subject='+encodeURIComponent('CRO Pulse early access')+'&body='+encodeURIComponent('Hi Marv,\n\nI’d like to try CRO Pulse for my Shopify store.\n\nStore URL: \nMy biggest question about conversion: \n');
+const examples = [
+  {device:'Mobile', starts:60, current:[28,25,21,12,16,10,14], previous:[28,31,27,33,29,32,30], note:'Mobile checkout starts held steady, but fewer shoppers finished. Test shipping rates and payment options on a phone.'},
+  {device:'Desktop', starts:40, current:[21,23,20,24,21,22,23], previous:[22,20,23,21,24,21,23], note:'Desktop completion held steady. Compare the same purchase on a phone before changing checkout for everyone.'}
+];
+const sum = (a:number[]) => a.reduce((total,n)=>total+n,0);
+function plot(values:number[],starts:number) {
+  const y=values.map(n=> +(135-165*n/starts).toFixed(2));
+  return 'M 0 '+y[0]+y.slice(1).map((n,i)=>' C '+(i*70+32)+' '+y[i]+' '+(i*70+38)+' '+n+' '+(i+1)*70+' '+n).join('');
+}
+const steps = [
+  ['Connect in Shopify','Approve report access once. CRO Pulse reads session totals directly from Shopify Analytics. No spreadsheets or theme edits.','M9 15l6-6m-5-3 2-2a5 5 0 0 1 7 7l-2 2M14 18l-2 2a5 5 0 0 1-7-7l2-2'],
+  ['Compare two weeks','Follow visits through cart, checkout and purchase on each device. Hourly checks keep today’s activity separate from complete days.','M3 20h18M5 15V9m5 6V4m5 11v-4m5 4V6'],
+  ['Pick a place to start','When checkout completion falls, see how many shoppers reached that step and what to test on the affected device.','M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM8 11l2 2 4-4']
+];
+const questions = [
+  ['Can I install CRO Pulse today?', 'CRO Pulse is in development and has been tested on a Shopify development store. Request an invitation by email. Your request doesn’t connect your store or start a subscription.'],
+  ['What does checkout completion mean?', 'It’s the share of sessions that reached checkout and finished it. Store conversion uses all sessions as the denominator. A single session can contain multiple orders.'],
+  ['Which visits count?', 'The weekly comparison uses Shopify Online Store sessions that Shopify classifies as human with detected browser activity. It excludes bot traffic and uses your store’s time zone.'],
+  ['What access does CRO Pulse need?', 'Shopify requires report access and protected customer data permissions for the reporting API. CRO Pulse asks for aggregate counts by device. Its report queries don’t retrieve shopper names, addresses, phone numbers or emails.'],
+  ['What if my store has very little traffic?', 'You can still see activity. CRO Pulse waits for at least 100 checkout starts per device in each week before flagging a decline. A flag tells you where to investigate. It can’t tell you what caused the change.']
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{title}</title><meta name="description" content={description}/><link rel="canonical" href={canonical}/>
+<meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:type" content="website"/>
+<meta name="theme-color" content="#f4faf6"/><link rel="icon" href="/cro-pulse.svg"/>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap">
+  <a class="brand" href="#main"><img src="/cro-pulse.svg" width="38" height="38" alt=""/>CRO Pulse</a>
+  <nav aria-label="Page"><a href="#example">Sample report</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+  <a class="button small" href="#invite">Request access</a>
+</header>
+<main id="main">
+<section class="hero">
+  <svg class="wave" aria-hidden="true" viewBox="0 0 1440 330" preserveAspectRatio="none">
+    {Array.from({length:52},(_,i)=><path d={`M-30 ${90+i*5} C230 ${9+i*7} 363 ${390-i*4} 740 ${210+i*2} S1140 ${310+i*4} 1490 ${12+i*5}`}/>)}
+  </svg>
+  <div class="wrap split">
+    <div class="pitch">
+      <p class="byline"><span></span> Shopify conversion analytics</p>
+      <h1>Where do your shoppers drop off?</h1>
+      <p class="intro">CRO Pulse shows Shopify founders where conversion changed, which device took the hit and what to check first.</p>
+      <div class="actions"><a class="button" href="#invite">Request early access</a><a class="more" href="#how">How it works <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14m-6-6 6 6 6-6"/></svg></a></div>
+    </div>
+    <section id="example" aria-label="Interactive sample report">
+      <div class="panel-head"><div class="sample">Sample report</div>
+        <div class="toggle" role="group" aria-label="Compare devices">
+          {examples.map(({device},i)=><button type="button" aria-pressed={i===0?'true':'false'} aria-controls={'report-'+i}>
+          <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">{i===0?<path d="M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Zm4 17h2"/>:<path d="M2 4h20v13H2zM12 17v4m-5 0h10"/>}</svg>{device}</button>)}
+        </div>
+      </div>
+      <div aria-live="polite">
+      {examples.map(({device,starts,current,previous,note},i)=>{
+        const rate=(v:number[])=>Math.round(sum(v)*100/(starts*7));
+        const diff=rate(current)-rate(previous);
+        return <div id={'report-'+i} hidden={i!==0}>
+          <h2>Checkout completion</h2>
+          <div class="number">{rate(current)}% <strong class:list={{down:diff<0}}>{diff<0?'−'+Math.abs(diff)+' pts':'No change'}</strong></div>
+          <div class="legend"><span>Latest week</span><span>Previous week · {rate(previous)}%</span></div>
+          <svg class="plot" viewBox="-5 0 430 141" role="img" aria-label={device+' checkout completion, '+rate(previous)+'% to '+rate(current)+'% over two weeks'}>
+            <defs><linearGradient id={'fill'+i} x2="0" y2="1"><stop stop-color="#76f5cb" stop-opacity=".32"/><stop offset="1" stop-color="#76f5cb" stop-opacity=".01"/></linearGradient></defs>
+            {[15,55,95,135].map(y=><path d={'M0 '+y+'h420'} stroke="#ffffff24" stroke-dasharray="2 4"/>)}
+            <path d={plot(previous,starts)} fill="none" stroke="#98adaa" stroke-width="2" stroke-dasharray="5 6"/>
+            <path d={plot(current,starts)+' V135 H0 Z'} fill={'url(#fill'+i+')'}/>
+            <path d={plot(current,starts)} fill="none" stroke="#7bf2ca" stroke-width="3.4"/>
+            {current.map((n,j)=><circle cx={j*70} cy={135-165*n/starts} r="4" fill="#7bf2ca" stroke="#103c36" stroke-width="1.5"><title>{'Day '+(j+1)+' · '+n+' of '+starts+' checkouts completed'}</title></circle>)}
+          </svg>
+          <div class="days">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=><span>{day}</span>)}</div>
+          <p class="counts">{sum(current)} of {starts*7} checkouts completed. Last week, {sum(previous)} of {starts*7}.</p>
+          <p class="note">{note}</p>
+        </div>
+      })}</div>
+    </section>
+  </div>
+</section>
+<section id="how" class="wrap block">
+  <h2>From store data to your next check.</h2>
+  <div class="steps">{steps.map(([heading,copy,path])=><div><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg><h3>{heading}</h3><p>{copy}</p></div>)}</div>
+</section>
+<section class="wrap block faq" id="faq">
+  <h2>Common questions</h2>
+  <div>{questions.map(([heading,copy])=><details><summary>{heading}</summary><p>{copy}</p></details>)}</div>
+</section>
+<section id="invite"><div class="wrap"><h2>Try CRO Pulse on your store.</h2><p>Request an invitation to the Shopify pilot. Tell Marv which part of your funnel you’d like to understand.</p><a class="button" href={invite}>Request access by email</a><a class="address" href={invite}>{email}</a></div></section>
+</main>
+<footer class="wrap"><a class="brand" href="#main"><img src="/cro-pulse.svg" width="29" height="29" alt=""/>CRO Pulse</a><a href="/">Built by Marv Pacinabao</a></footer>
+<script>
+const buttons = document.querySelectorAll<HTMLButtonElement>('.toggle button');
+buttons.forEach(button=>button.addEventListener('click',()=>{
+  buttons.forEach(item=>{
+    item.setAttribute('aria-pressed',String(item===button));
+    document.getElementById(item.getAttribute('aria-controls')!)!.hidden=item!==button;
+  });
+}));
+</script>
+</body></html>
